@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>CoverForge — KDP Cover Builder</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#151b24; --surface2:#1e2733;
+  --line:#2b3646; --ink:#eef2f6; --ink2:#ccd6e0; --muted:#8d99a8;
+  --accent:#4f9dd8; --accent2:#2f74a8; --good:#43c465; --bad:#e2483d;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:Roboto,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.45;}
+button{font-family:inherit;}
+.appbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:linear-gradient(180deg,#161d27,#0d1117);
+  border-bottom:1px solid var(--line);}
+.appbar .logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:.3px;}
+.appbar .sp{flex:1;}
+.appbar .count{color:var(--muted);font-size:13px;}
+.view{display:none;padding:16px 16px 110px;}
+.view.on{display:block;}
+h2.vt{font-size:20px;margin:2px 0 4px;}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  background:var(--surface2);color:var(--ink);border:1px solid var(--line);
+  border-radius:11px;padding:11px 15px;font-size:14.5px;font-weight:600;cursor:pointer;}
+.btn:active{transform:scale(.98);}
+.btn.primary{background:linear-gradient(180deg,#6db4e8,#3d86c2);border-color:#2a5d8a;color:#06182b;}
+.btn.danger{background:#2a1618;border-color:#5c262b;color:#ff9d97;}
+.btn.block{width:100%;}
+.btn.sm{padding:8px 11px;font-size:13.5px;border-radius:9px;}
+.btn:disabled{opacity:.45;pointer-events:none;}
+.backbtn{display:inline-flex;align-items:center;gap:2px;background:none;border:none;color:var(--accent);
+  font-size:15.5px;font-weight:700;padding:6px 4px;margin:0 0 8px -4px;cursor:pointer;}
+.fab{position:fixed;left:16px;right:16px;bottom:18px;z-index:40;display:flex;gap:10px;}
+.fab .btn{flex:1;padding:15px;font-size:16px;border-radius:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;}
+.thumb{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;}
+.thumb canvas{width:100%;height:auto;display:block;border-radius:4px;background:#fff;}
+.thumb .nm{font-weight:700;font-size:14.5px;margin:8px 2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.thumb .rl{color:var(--muted);font-size:12px;margin:1px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted);}
+.wrapwrap{width:100%;margin:4px auto;}
+.wrapwrap canvas{width:100%;height:auto;display:block;border-radius:4px;box-shadow:0 10px 30px rgba(0,0,0,.45);background:#fff;}
+.field{margin:0 0 13px;}
+.field label{display:block;font-size:12.5px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;margin:0 0 6px;}
+.field input[type=text],.field input[type=number],.field textarea{
+  width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  color:var(--ink);padding:11px 12px;font-size:15.5px;font-family:inherit;}
+.field textarea{resize:vertical;min-height:58px;}
+.field input:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent;}
+.secttl{font-size:13px;font-weight:800;letter-spacing:.8px;color:var(--ink2);text-transform:uppercase;margin:20px 0 9px;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface);border:1.5px solid var(--line);
+  color:var(--ink2);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;cursor:pointer;}
+.chip .dot{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,.3);}
+.chip.sel{border-color:var(--accent);color:var(--ink);background:var(--surface2);}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:11px;overflow:hidden;}
+.seg button{flex:1;background:none;border:none;color:var(--muted);padding:11px 2px;font-size:13.5px;font-weight:700;cursor:pointer;}
+.seg button.sel{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--accent);border-radius:9px;}
+input[type=range]{width:100%;accent-color:var(--accent);height:30px;}
+.rangelab{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:-2px;}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;}
+.actions .btn{padding:13px 8px;}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink2);font-size:13.5px;}
+.specbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0;}
+.specbox .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px;}
+.specbox .row span{color:var(--muted);}
+.specbox .row b{font-variant-numeric:tabular-nums;text-align:right;}
+.specbox .warn{color:#f0b04a;font-size:13px;margin-top:6px;}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);z-index:60;
+  background:#16222e;color:var(--ink);border:1px solid var(--line);border-radius:999px;
+  padding:10px 18px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:88vw;text-align:center;}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+.hiddenfile{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;}
+</style>
+</head>
+<body>
+
+<div class="appbar">
+  <div class="logo">
+    <svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 6h20a4 4 0 014 4v32H18a4 4 0 01-4-4z" fill="none" stroke="#4f9dd8" stroke-width="3"/><path d="M14 38a4 4 0 014-4h20" fill="none" stroke="#4f9dd8" stroke-width="3"/><path d="M21 14h12M21 21h12" stroke="#4f9dd8" stroke-width="3" stroke-linecap="round"/></svg>
+    CoverForge
+  </div>
+  <div class="sp"></div>
+  <div class="count" id="hdrCount"></div>
+</div>
+
+<!-- ============ COLLECTION ============ -->
+<section class="view" id="view-collection">
+  <h2 class="vt">My Cover Projects</h2>
+  <p class="sub">Full-wrap paperback covers with true KDP spine math — and ebook fronts — built on your phone.</p>
+  <div class="grid" id="collGrid"></div>
+  <div class="empty" id="collEmpty" style="display:none">
+    No projects yet.<br>Tap <b>New Project</b> and give that book a cover.
+  </div>
+  <div class="fab">
+    <button class="btn primary" id="btnNew">+ New Project</button>
+  </div>
+</section>
+
+<!-- ============ PROJECT VIEW ============ -->
+<section class="view" id="view-project">
+  <button class="backbtn" data-back>‹ Projects</button>
+  <div class="wrapwrap"><canvas id="projCv" width="1400" height="1000"></canvas></div>
+  <h2 class="vt" id="projName" style="text-align:center;margin-top:12px"></h2>
+  <div class="specbox" id="projSpecs"></div>
+  <div class="actions">
+    <button class="btn primary" id="btnEdit">Edit Project</button>
+    <button class="btn" id="btnShare">Share Front PNG</button>
+    <button class="btn" id="btnPdf">Wrap PDF (300 DPI)</button>
+    <button class="btn" id="btnFront">Front Cover PNG</button>
+    <button class="btn" id="btnDup">Duplicate</button>
+    <button class="btn danger" id="btnDel">Delete</button>
+  </div>
+  <div class="note">The wrap PDF is exactly KDP size at 300 DPI with bleed included. The white box on the back cover is the reserved ISBN barcode area — CoverForge does not generate barcodes: cover that box with your own ISBN barcode image before you upload the cover to KDP.</div>
+</section>
+
+<!-- ============ EDITOR ============ -->
+<section class="view" id="view-editor">
+  <button class="backbtn" data-back id="edBack">‹ Projects</button>
+  <div class="wrapwrap"><canvas id="edCv" width="1400" height="1000"></canvas></div>
+
+  <div class="specbox" id="edSpecs"></div>
+
+  <div class="field"><label for="fName">Project name</label><input type="text" id="fName" maxlength="40" placeholder="e.g. The Lantern Keeper — paperback"></div>
+
+  <div class="secttl">Book</div>
+  <div class="field"><label for="fTitle">Title</label><input type="text" id="fTitle" maxlength="60"></div>
+  <div class="field"><label for="fSubtitle">Subtitle</label><input type="text" id="fSubtitle" maxlength="80"></div>
+  <div class="field"><label for="fAuthor">Author</label><input type="text" id="fAuthor" maxlength="48"></div>
+  <div class="field"><label for="fSeries">Series line (optional)</label><input type="text" id="fSeries" maxlength="60" placeholder="e.g. The Harbor Series · Book One"></div>
+
+  <div class="secttl">Format</div>
+  <div class="field"><label>Cover type</label>
+    <div class="seg" id="typeSeg">
+      <button data-type="paperback">Paperback Wrap</button><button data-type="ebook">eBook Front</button>
+    </div></div>
+  <div class="field"><label>Trim size</label><div class="chips" id="trimChips"></div></div>
+  <div class="field"><label for="fPages">Page count</label><input type="number" id="fPages" min="24" max="1500" step="1"></div>
+  <div class="field"><label>Paper</label>
+    <div class="seg" id="paperSeg">
+      <button data-paper="white">White</button><button data-paper="cream">Cream</button>
+    </div></div>
+
+  <div class="secttl">Front cover art</div>
+  <div class="field"><label>Background color</label><div class="chips" id="bgChips"></div></div>
+  <div class="fliprow" style="display:flex;gap:10px;margin:4px 0 10px">
+    <button class="btn sm" id="btnPhoto">Import Art</button>
+    <button class="btn sm" id="btnPhotoRm" style="display:none">Remove Art</button>
+  </div>
+  <input type="file" id="photoInput" class="hiddenfile" accept="image/*">
+  <div class="field"><label>Art zoom</label><input type="range" id="fZoom" min="100" max="300" value="100">
+    <div class="rangelab"><span>Cover front</span><span>Zoom in</span></div></div>
+  <div class="field"><label>Art shift left / right</label><input type="range" id="fTx" min="-300" max="300" value="0"></div>
+  <div class="field"><label>Art shift up / down</label><input type="range" id="fTy" min="-300" max="300" value="0"></div>
+
+  <div class="secttl">Back cover</div>
+  <div class="field"><label for="fBlurb">Blurb</label><textarea id="fBlurb" maxlength="900" rows="5"></textarea></div>
+
+  <div class="fab"><button class="btn primary" id="btnSave">Save Project</button></div>
+</section>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= CoverForge v1.0 =================
+   KDP cover builder. Spine math per Amazon KDP's published paperback
+   specifications: bleed 0.125in; spine = pages × paper thickness
+   (white 0.002252 in/page, cream 0.0025 in/page); wrap = bleed + trim
+   + spine + trim + bleed. Everything on-device, no network. */
+
+const LS_D = "coverforge_projects_v1", LS_SEED = "coverforge_seeded_v1";
+const TRIMS = { "5x8":[5,8], "5.5x8.5":[5.5,8.5], "6x9":[6,9], "7x10":[7,10], "8.5x11":[8.5,11] };
+const TRIM_LABELS = { "5x8":"5 × 8", "5.5x8.5":"5.5 × 8.5", "6x9":"6 × 9", "7x10":"7 × 10", "8.5x11":"8.5 × 11" };
+const PER_PAGE = { white: 0.002252, cream: 0.0025 };
+const BLEED = 0.125, SAFE = 0.375;
+const BG_COLORS = {
+  "#1d2c4e":"Harbor Navy", "#1e4028":"Forest", "#571c1c":"Burgundy", "#232323":"Charcoal",
+  "#3a2140":"Plum", "#17555a":"Teal", "#8a4a24":"Rust", "#44586c":"Slate",
+  "#e8ddc0":"Parchment", "#101010":"Black"
+};
+function computeSpecs(p){
+  const [tw, th] = TRIMS[p.trim] || TRIMS["6x9"];
+  const pages = Math.max(1, parseInt(p.pages, 10) || 1);
+  const spine = pages * (PER_PAGE[p.paper] || PER_PAGE.white);
+  const totalW = BLEED + tw + spine + tw + BLEED;
+  const totalH = th + BLEED * 2;
+  return {
+    trimW: tw, trimH: th, spine, totalW, totalH,
+    pxW300: Math.round(totalW * 300), pxH300: Math.round(totalH * 300),
+    backX: BLEED, spineX: BLEED + tw, frontX: BLEED + tw + spine,
+    spineText: spine >= 0.35,
+    thinSpine: spine < 0.35,
+    barcode: { x: BLEED + tw - 0.25 - 2, y: totalH - BLEED - 0.25 - 1.2, w: 2, h: 1.2 }
+  };
+}
+let uidC = Date.now();
+function uid(){ return "p" + (++uidC).toString(36) + Math.floor(Math.random()*9999).toString(36); }
+function blankProject(){
+  return { id:uid(), name:"", title:"", subtitle:"", author:"", series:"",
+           trim:"6x9", pages:280, paper:"white", type:"paperback",
+           bg:"#1d2c4e", bgImage:null, zoom:100, tx:0, ty:0, blurb:"" };
+}
+function loadProjects(){
+  try { const a = JSON.parse(localStorage.getItem(LS_D) || "[]"); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function saveProjects(a){
+  try { localStorage.setItem(LS_D, JSON.stringify(a)); return true; }
+  catch(e){ toast("Storage is full — delete a project or use smaller art."); return false; }
+}
+function seedIfNeeded(){
+  if (localStorage.getItem(LS_SEED)) return;
+  const s1 = blankProject();
+  Object.assign(s1, { name:"The Lantern Keeper — paperback", title:"The Lantern Keeper", subtitle:"A Novel",
+    author:"J. Marlowe", series:"The Harbor Series · Book One", trim:"6x9", pages:280, paper:"white", bg:"#1d2c4e",
+    blurb:"When the harbor light goes dark for the first time in ninety years, keeper's daughter Wren Halloway has one winter to learn what her father never wrote in the log — and why the ships keep coming anyway.\n\nA story of salt, grief and second chances on a coast that forgets nothing." });
+  const s2 = blankProject();
+  Object.assign(s2, { name:"Ember Days — paperback", title:"Ember Days", subtitle:"Poems", author:"A. Reyes",
+    series:"", trim:"5.5x8.5", pages:120, paper:"cream", bg:"#8a4a24",
+    blurb:"Forty-one poems about kitchens, night shifts, small towns and the people who keep them warm. Ember Days is a book for the hour before dawn." });
+  const s3 = blankProject();
+  Object.assign(s3, { name:"Field Notes for New Medics — paperback", title:"Field Notes for New Medics",
+    subtitle:"A Practical Companion for the First Year", author:"T. Okafor", series:"", trim:"7x10", pages:350,
+    paper:"white", bg:"#17555a",
+    blurb:"The things they cannot teach you in the classroom, written by medics who learned them at 3 a.m.: scene sense, radio calm, documentation that holds up, and how to take care of the crew — including yourself." });
+  saveProjects([s1, s2, s3]);
+  localStorage.setItem(LS_SEED, "1");
+}
+
+/* ---------- art cache ---------- */
+const imgCache = {};
+function artImg(p){
+  if (!p.bgImage) return null;
+  if (imgCache[p.id] && imgCache[p.id].src === p.bgImage) return imgCache[p.id].img;
+  const img = new Image(); img.src = p.bgImage;
+  imgCache[p.id] = { src: p.bgImage, img };
+  return img;
+}
+
+/* ---------- helpers ---------- */
+function freshCanvas(w, h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function wrapText(ctx, text, maxW){
+  const out = [];
+  String(text || "").split("\n").forEach(para => {
+    const words = para.split(/\s+/).filter(Boolean);
+    let cur = "";
+    for (const w of words){
+      const t = cur ? cur + " " + w : w;
+      if (ctx.measureText(t).width > maxW && cur){ out.push(cur); cur = w; } else cur = t;
+    }
+    out.push(cur);
+  });
+  return out;
+}
+function fitFont(ctx, text, base, maxW, weight, family){
+  let s = base;
+  ctx.font = weight + " " + s + "px " + family;
+  while (s > 10 && ctx.measureText(text).width > maxW){ s -= 2; ctx.font = weight + " " + s + "px " + family; }
+  return s;
+}
+function inkFor(hex){
+  const n = parseInt(hex.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const lum = (0.299*r + 0.587*g + 0.114*b) / 255;
+  return lum > 0.62 ? "#1c1a16" : "#f5f1e6";
+}
+function shade(hex, f){
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+  return "rgb(" + r + "," + g + "," + b + ")";
+}
+
+/* ---------- wrap renderer. ppi = pixels per inch. guides = preview only. ---------- */
+function drawWrap(ctx, p, ppi, guides){
+  const S = computeSpecs(p);
+  const ink = inkFor(p.bg);
+  const W = (p.type === "ebook" ? S.trimW : S.totalW) * ppi;
+  const H = (p.type === "ebook" ? S.trimH : S.totalH) * ppi;
+  ctx.fillStyle = p.bg; ctx.fillRect(0, 0, W, H);
+  const frontX = p.type === "ebook" ? 0 : S.frontX * ppi;
+  const frontW = S.trimW * ppi, fullH = H;
+  /* imported art covers the front panel incl. bleed */
+  const img = artImg(p);
+  if (img && img.complete && img.naturalWidth){
+    const ax = frontX - (p.type === "ebook" ? 0 : BLEED * ppi), aw = frontW + (p.type === "ebook" ? 0 : BLEED * ppi);
+    ctx.save(); ctx.beginPath(); ctx.rect(ax, 0, aw, fullH); ctx.clip();
+    const cover = Math.max(aw / img.naturalWidth, fullH / img.naturalHeight);
+    const sc = cover * (p.zoom || 100) / 100;
+    ctx.drawImage(img, ax + aw/2 - img.naturalWidth*sc/2 + (p.tx || 0) * ppi / 3, fullH/2 - img.naturalHeight*sc/2 + (p.ty || 0) * ppi / 3, img.naturalWidth*sc, img.naturalHeight*sc);
+    ctx.restore();
+    ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(ax, 0, aw, fullH);
+  }
+  if (p.type === "paperback"){
+    /* back + spine shading for structure */
+    ctx.fillStyle = "rgba(0,0,0,.20)"; ctx.fillRect(0, 0, S.spineX * ppi, H);
+    ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.fillRect(S.spineX * ppi, 0, S.spine * ppi, H);
+    /* back blurb */
+    ctx.fillStyle = ink; ctx.textAlign = "left";
+    const bx = (S.backX + SAFE) * ppi, bw = (S.trimW - SAFE * 2) * ppi;
+    ctx.font = "400 " + Math.round(0.155 * ppi) + "px Georgia, serif";
+    wrapText(ctx, p.blurb || "", bw).slice(0, 22).forEach((ln, i) => {
+      ctx.fillText(ln, bx, (BLEED + 0.75) * ppi + i * 0.235 * ppi);
+    });
+    /* barcode reservation box (ships in the export — user covers it with their barcode) */
+    const bc = S.barcode;
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(bc.x * ppi, bc.y * ppi, bc.w * ppi, bc.h * ppi);
+    ctx.strokeStyle = "#111"; ctx.lineWidth = Math.max(1, ppi * 0.012);
+    ctx.strokeRect(bc.x * ppi, bc.y * ppi, bc.w * ppi, bc.h * ppi);
+    ctx.fillStyle = "#111"; ctx.textAlign = "center";
+    ctx.font = "700 " + Math.round(0.19 * ppi) + "px Arial, sans-serif";
+    ctx.fillText("ISBN BARCODE", (bc.x + bc.w/2) * ppi, (bc.y + 0.52) * ppi);
+    ctx.font = "400 " + Math.round(0.13 * ppi) + "px Arial, sans-serif";
+    ctx.fillText("place your barcode here", (bc.x + bc.w/2) * ppi, (bc.y + 0.78) * ppi);
+    /* spine text */
+    if (S.spineText){
+      ctx.save();
+      ctx.translate((S.spineX + S.spine/2) * ppi, H/2); ctx.rotate(-Math.PI/2);
+      ctx.fillStyle = ink; ctx.textAlign = "center";
+      const st = (p.title || "") + (p.author ? "  ·  " + p.author : "");
+      ctx.font = "700 " + Math.round(Math.min(S.spine * 0.58, 0.30) * ppi) + "px Arial, sans-serif";
+      ctx.fillText(st.toUpperCase(), 0, Math.min(S.spine * 0.58, 0.30) * ppi * 0.35);
+      ctx.restore();
+    }
+  }
+  /* front text */
+  const cx = frontX + frontW/2;
+  ctx.fillStyle = ink; ctx.textAlign = "center";
+  if (p.series){
+    ctx.font = "700 " + Math.round(0.16 * ppi) + "px Arial, sans-serif";
+    ctx.fillText(p.series.toUpperCase(), cx, (p.type === "ebook" ? 0.55 : BLEED + 0.62) * ppi);
+  }
+  ctx.font = "800 " + Math.round(0.62 * ppi) + "px Georgia, serif";
+  const titleLines = wrapText(ctx, p.title || "Untitled", frontW - 0.9 * ppi).slice(0, 4);
+  let ty = (p.type === "ebook" ? 1.15 : BLEED + 1.3) * ppi;
+  const tSize = fitFont(ctx, titleLines[0] || "", Math.round(0.62 * ppi), frontW - 0.9 * ppi, "800", "Georgia, serif");
+  titleLines.forEach(ln => {
+    ctx.font = "800 " + tSize + "px Georgia, serif";
+    ctx.fillText(ln, cx, ty); ty += tSize * 1.18;
+  });
+  if (p.subtitle){
+    ctx.font = "italic 400 " + Math.round(0.24 * ppi) + "px Georgia, serif";
+    wrapText(ctx, p.subtitle, frontW - 1.1 * ppi).slice(0, 2).forEach((ln, i) => {
+      ctx.fillText(ln, cx, ty + 0.25 * ppi + i * 0.34 * ppi);
+    });
+  }
+  if (p.author){
+    ctx.font = "700 " + Math.round(0.26 * ppi) + "px Arial, sans-serif";
+    ctx.fillText(p.author.toUpperCase(), cx, H - (p.type === "ebook" ? 0.6 : BLEED + 0.62) * ppi);
+  }
+  ctx.textAlign = "left";
+  /* guides (preview only — never in exports) */
+  if (guides && p.type === "paperback"){
+    ctx.save();
+    ctx.strokeStyle = "#ff2fb3"; ctx.lineWidth = 2; ctx.setLineDash([10, 7]);
+    ctx.strokeRect(S.backX * ppi, BLEED * ppi, S.trimW * ppi, S.trimH * ppi);
+    ctx.strokeRect(S.frontX * ppi, BLEED * ppi, S.trimW * ppi, S.trimH * ppi);
+    ctx.strokeStyle = "#19c2ff";
+    ctx.strokeRect((S.backX + SAFE) * ppi, (BLEED + SAFE) * ppi, (S.trimW - SAFE*2) * ppi, (S.trimH - SAFE*2) * ppi);
+    ctx.strokeRect((S.frontX + SAFE) * ppi, (BLEED + SAFE) * ppi, (S.trimW - SAFE*2) * ppi, (S.trimH - SAFE*2) * ppi);
+    ctx.strokeStyle = "#ffd21f"; ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(S.spineX * ppi, 0); ctx.lineTo(S.spineX * ppi, H);
+    ctx.moveTo((S.spineX + S.spine) * ppi, 0); ctx.lineTo((S.spineX + S.spine) * ppi, H);
+    ctx.stroke();
+    ctx.font = "700 " + Math.round(0.14 * ppi) + "px Arial, sans-serif"; ctx.fillStyle = "#ff2fb3";
+    ctx.fillText("TRIM", (S.frontX + 0.1) * ppi, (BLEED + 0.3) * ppi);
+    ctx.fillStyle = "#19c2ff";
+    ctx.fillText("SAFE", (S.frontX + SAFE + 0.08) * ppi, (BLEED + SAFE + 0.28) * ppi);
+    ctx.restore();
+  }
+  return S;
+}
+function specText(p){
+  const S = computeSpecs(p);
+  if (p.type === "ebook"){
+    return [
+      ["Format", "eBook front cover"],
+      ["Trim", TRIM_LABELS[p.trim] + " in"],
+      ["Front PNG", "long edge 2560 px"]
+    ];
+  }
+  return [
+    ["Trim", TRIM_LABELS[p.trim] + " in"],
+    ["Pages / paper", (p.pages || 0) + " · " + (p.paper === "cream" ? "Cream" : "White")],
+    ["Spine width", S.spine.toFixed(4) + " in"],
+    ["Full wrap", S.totalW.toFixed(4) + " × " + S.totalH.toFixed(2) + " in"],
+    ["At 300 DPI", S.pxW300 + " × " + S.pxH300 + " px"],
+    ["Spine text", S.spineText ? "Yes — spine ≥ 0.35 in" : "No — spine too thin"]
+  ];
+}
+function fillSpecs(el, p){
+  const S = computeSpecs(p);
+  el.innerHTML = "";
+  specText(p).forEach(([k, v]) => {
+    const row = document.createElement("div"); row.className = "row";
+    const a = document.createElement("span"); a.textContent = k;
+    const b = document.createElement("b"); b.textContent = v;
+    row.appendChild(a); row.appendChild(b); el.appendChild(row);
+  });
+  if (p.type === "paperback" && S.thinSpine){
+    const w = document.createElement("div"); w.className = "warn";
+    w.textContent = "This book is thin: KDP spines under 0.35 in cannot carry spine text, so the spine prints with the background only.";
+    el.appendChild(w);
+  }
+}
+
+/* ---------- toast / results ---------- */
+let toastT = null;
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2400);
+}
+window.__onForgeResult = function(action, ok){
+  if (action === "save") toast(ok ? "Saved to your device" : "Save failed");
+  if (action === "pdf") toast(ok ? "PDF saved to Downloads" : "PDF save failed");
+  if (action === "print") toast(ok ? "Sent to printer" : "No printer available");
+};
+window.__onReviewResult = function(){};
+
+/* ---------- navigation ---------- */
+const stack = ["collection"];
+let currentView = "collection";
+function setSub(){ try { window.AndroidBridge && AndroidBridge.setSubScreen(stack.length > 1); } catch(e){} }
+function show(name, push){
+  if (push !== false && name !== currentView) stack.push(name);
+  currentView = name;
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  document.getElementById("view-" + name).classList.add("on");
+  window.scrollTo(0, 0); setSub(); hdr();
+}
+function hdr(){
+  const n = loadProjects().length;
+  document.getElementById("hdrCount").textContent = n + (n === 1 ? " project" : " projects");
+}
+function goBack(){
+  if (stack.length > 1){ stack.pop(); show(stack[stack.length - 1], false); }
+}
+window.PRBack = goBack;
+document.querySelectorAll("[data-back]").forEach(b => b.addEventListener("click", goBack));
+
+/* ---------- preview sizing ---------- */
+function paintPreview(cv, p, guides){
+  const S = computeSpecs(p);
+  const tw = p.type === "ebook" ? S.trimW : S.totalW;
+  const th = p.type === "ebook" ? S.trimH : S.totalH;
+  const ppi = Math.min(150, 980 / tw);
+  cv.width = Math.round(tw * ppi); cv.height = Math.round(th * ppi);
+  const draw = () => drawWrap(cv.getContext("2d"), p, ppi, guides);
+  const img = artImg(p);
+  if (img && !img.complete) img.onload = draw;
+  draw();
+}
+
+/* ---------- collection ---------- */
+function renderCollection(){
+  const projects = loadProjects();
+  const grid = document.getElementById("collGrid");
+  grid.innerHTML = "";
+  document.getElementById("collEmpty").style.display = projects.length ? "none" : "block";
+  projects.forEach(p => {
+    const el = document.createElement("div"); el.className = "thumb";
+    const cv = freshCanvas(600, 400);
+    el.appendChild(cv);
+    const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = p.name || "Untitled";
+    const rl = document.createElement("div"); rl.className = "rl";
+    const S = computeSpecs(p);
+    rl.textContent = p.type === "ebook" ? "eBook · " + TRIM_LABELS[p.trim]
+      : TRIM_LABELS[p.trim] + " · " + p.pages + " pp · spine " + S.spine.toFixed(3) + " in";
+    el.appendChild(nm); el.appendChild(rl);
+    el.addEventListener("click", () => openProject(p.id));
+    grid.appendChild(el);
+    const S2 = computeSpecs(p);
+    const tw = p.type === "ebook" ? S2.trimW : S2.totalW, th = p.type === "ebook" ? S2.trimH : S2.totalH;
+    const ppi = 560 / tw;
+    cv.width = Math.round(tw * ppi); cv.height = Math.round(th * ppi);
+    const draw = () => drawWrap(cv.getContext("2d"), p, ppi, false);
+    const img = artImg(p);
+    if (img && !img.complete) img.onload = draw;
+    draw();
+  });
+  hdr();
+}
+
+/* ---------- project view ---------- */
+let viewingId = null;
+function openProject(id){
+  viewingId = id;
+  const p = loadProjects().find(x => x.id === id);
+  if (!p) return;
+  document.getElementById("projName").textContent = p.name || "Untitled";
+  fillSpecs(document.getElementById("projSpecs"), p);
+  document.getElementById("btnPdf").style.display = p.type === "ebook" ? "none" : "";
+  paintPreview(document.getElementById("projCv"), p, true);
+  show("project");
+}
+function curProject(){ return loadProjects().find(x => x.id === viewingId) || null; }
+function b64Of(cv){ return cv.toDataURL("image/png").split(",")[1]; }
+function slugName(s){ return (s || "cover").replace(/[^\w\- ]/g, "").trim().replace(/\s+/g, "-").toLowerCase() || "cover"; }
+function dlFallback(cv, name){
+  const a = document.createElement("a");
+  a.href = cv.toDataURL("image/png"); a.download = name; a.click();
+}
+function wrapCanvasAt300(p){
+  const S = computeSpecs(p);
+  const cv = freshCanvas(S.pxW300, S.pxH300);
+  drawWrap(cv.getContext("2d"), p, 300, false);
+  return cv;
+}
+function frontCanvas(p){
+  const S = computeSpecs(p);
+  const ppi = 2560 / S.trimH;
+  const wIn = p.type === "ebook" ? S.trimW : S.totalW;
+  const src = p.type === "ebook" ? (() => { const c = freshCanvas(Math.round(S.trimW * ppi), 2560); drawWrap(c.getContext("2d"), p, ppi, false); return c; })()
+    : wrapCanvasAt300(p);
+  if (p.type === "ebook") return src;
+  const fx = Math.round(S.frontX * 300), fw = Math.round(S.trimW * 300);
+  const out = freshCanvas(fw, src.height);
+  out.getContext("2d").drawImage(src, fx, 0, fw, src.height, 0, 0, fw, src.height);
+  const sc = 2560 / out.height;
+  const fin = freshCanvas(Math.round(out.width * sc), 2560);
+  fin.getContext("2d").drawImage(out, 0, 0, fin.width, fin.height);
+  return fin;
+}
+document.getElementById("btnPdf").addEventListener("click", () => {
+  const p = curProject(); if (!p || p.type === "ebook") return;
+  const S = computeSpecs(p);
+  const cv = wrapCanvasAt300(p);
+  const name = "coverforge-" + slugName(p.name) + "-wrap.pdf";
+  if (window.ForgeBridge && ForgeBridge.savePdfExact) ForgeBridge.savePdfExact(b64Of(cv), name, S.totalW, S.totalH);
+  else if (window.ForgeBridge) ForgeBridge.savePdf(b64Of(cv), name);
+  else dlFallback(cv, name.replace(".pdf", ".png"));
+  toast("Rendering wrap PDF at 300 DPI…");
+});
+document.getElementById("btnFront").addEventListener("click", () => {
+  const p = curProject(); if (!p) return;
+  const cv = frontCanvas(p);
+  const name = "coverforge-" + slugName(p.name) + "-front.png";
+  if (window.ForgeBridge) ForgeBridge.savePng(b64Of(cv), name);
+  else dlFallback(cv, name);
+  toast("Rendering front cover…");
+});
+document.getElementById("btnShare").addEventListener("click", () => {
+  const p = curProject(); if (!p) return;
+  const cv = frontCanvas(p);
+  const name = "coverforge-" + slugName(p.name) + "-front.png";
+  if (window.ForgeBridge) ForgeBridge.sharePng(b64Of(cv), name, "Made with CoverForge — KDP Cover Builder");
+  else dlFallback(cv, name);
+});
+document.getElementById("btnEdit").addEventListener("click", () => { const p = curProject(); if (p) openEditor(p, "project"); });
+document.getElementById("btnDup").addEventListener("click", () => {
+  const all = loadProjects(); const p = curProject(); if (!p) return;
+  const copy = JSON.parse(JSON.stringify(p)); copy.id = uid(); copy.name = (copy.name || "Project") + " Copy";
+  all.push(copy);
+  if (saveProjects(all)){ toast("Duplicated"); openProject(copy.id); }
+});
+document.getElementById("btnDel").addEventListener("click", () => {
+  const p = curProject(); if (!p) return;
+  if (!confirm("Delete “" + (p.name || "this project") + "”? This cannot be undone.")) return;
+  saveProjects(loadProjects().filter(x => x.id !== p.id));
+  toast("Deleted"); goBack(); renderCollection();
+});
+
+/* ---------- editor ---------- */
+let draft = null, draftReturn = "collection";
+function openEditor(proj, ret){
+  draft = JSON.parse(JSON.stringify(proj || blankProject()));
+  draftReturn = ret || "collection";
+  document.getElementById("edBack").textContent = ret === "project" ? "‹ Project" : "‹ Projects";
+  syncEditorForm(); drawEditor();
+  show("editor");
+}
+function drawEditor(){
+  if (!draft) return;
+  fillSpecs(document.getElementById("edSpecs"), draft);
+  document.getElementById("btnPhotoRm").style.display = draft.bgImage ? "" : "none";
+  paintPreview(document.getElementById("edCv"), draft, true);
+}
+function buildChips(el, items, get, set, dotFn, labelFn){
+  el.innerHTML = "";
+  Object.keys(items).forEach(k => {
+    const b = document.createElement("button"); b.className = "chip" + (get() === k ? " sel" : "");
+    if (dotFn){ const d = document.createElement("span"); d.className = "dot"; d.style.background = dotFn(k); b.appendChild(d); }
+    b.appendChild(document.createTextNode(labelFn ? labelFn(k) : (items[k].label || items[k])));
+    b.addEventListener("click", () => { set(k); syncEditorForm(); drawEditor(); });
+    el.appendChild(b);
+  });
+}
+const FIELDS = [["fName","name"],["fTitle","title"],["fSubtitle","subtitle"],["fAuthor","author"],
+  ["fSeries","series"],["fBlurb","blurb"]];
+function syncEditorForm(){
+  FIELDS.forEach(([id, key]) => { document.getElementById(id).value = draft[key] || ""; });
+  document.getElementById("fPages").value = draft.pages || 280;
+  document.getElementById("fZoom").value = draft.zoom || 100;
+  document.getElementById("fTx").value = draft.tx || 0;
+  document.getElementById("fTy").value = draft.ty || 0;
+  document.querySelectorAll("#typeSeg button").forEach(b => b.classList.toggle("sel", b.dataset.type === draft.type));
+  document.querySelectorAll("#paperSeg button").forEach(b => b.classList.toggle("sel", b.dataset.paper === draft.paper));
+  buildChips(document.getElementById("trimChips"), TRIMS, () => draft.trim, v => draft.trim = v, null, k => TRIM_LABELS[k]);
+  buildChips(document.getElementById("bgChips"), BG_COLORS, () => draft.bg, v => draft.bg = v, k => k, k => BG_COLORS[k]);
+}
+FIELDS.forEach(([id, key]) => {
+  document.getElementById(id).addEventListener("input", e => { draft[key] = e.target.value; drawEditor(); });
+});
+document.getElementById("fPages").addEventListener("input", e => {
+  draft.pages = Math.max(1, parseInt(e.target.value, 10) || 1); drawEditor();
+});
+[["fZoom","zoom"],["fTx","tx"],["fTy","ty"]].forEach(([id, key]) => {
+  document.getElementById(id).addEventListener("input", e => { draft[key] = parseInt(e.target.value, 10) || 0; drawEditor(); });
+});
+document.querySelectorAll("#typeSeg button").forEach(b => b.addEventListener("click", () => {
+  draft.type = b.dataset.type; syncEditorForm(); drawEditor();
+}));
+document.querySelectorAll("#paperSeg button").forEach(b => b.addEventListener("click", () => {
+  draft.paper = b.dataset.paper; syncEditorForm(); drawEditor();
+}));
+document.getElementById("photoInput").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1200, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = freshCanvas(Math.round(img.naturalWidth * sc), Math.round(img.naturalHeight * sc));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      draft.bgImage = c.toDataURL("image/jpeg", .85);
+      const i2 = new Image(); i2.src = draft.bgImage;
+      imgCache[draft.id] = { src: draft.bgImage, img: i2 };
+      if (!i2.complete) i2.onload = drawEditor;
+      drawEditor(); toast("Art added — frame it with the sliders");
+    };
+    img.src = rd.result;
+  };
+  rd.readAsDataURL(f);
+});
+document.getElementById("btnPhoto").addEventListener("click", () => document.getElementById("photoInput").click());
+document.getElementById("btnPhotoRm").addEventListener("click", () => { draft.bgImage = null; drawEditor(); });
+document.getElementById("btnSave").addEventListener("click", () => {
+  if (!draft.name.trim()){ toast("Give the project a name first"); document.getElementById("fName").focus(); return; }
+  if (!draft.title.trim()){ toast("Add the book title"); document.getElementById("fTitle").focus(); return; }
+  const all = loadProjects();
+  const i = all.findIndex(x => x.id === draft.id);
+  if (i >= 0) all[i] = draft; else all.push(draft);
+  if (!saveProjects(all)) return;
+  toast("Project saved");
+  XP.success(); /* fleet review gate: core action = a project saved */
+  const id = draft.id;
+  goBack();
+  if (draftReturn === "project"){ openProject(id); } else { renderCollection(); }
+});
+document.getElementById("btnNew").addEventListener("click", () => openEditor(null, "collection"));
+
+/* ---------- fleet review gate (canonical) ---------- */
+const XP_SEEN = "coverforge_xp_sessions", XP_LAST = "coverforge_xp_last", XP_SHOWN = "coverforge_xp_shown", XP_COUNT = "coverforge_xp_count";
+const XP = {
+  sessions: 0,
+  init() {
+    try { this.sessions = (parseInt(localStorage.getItem(XP_SEEN) || "0", 10) || 0) + 1; localStorage.setItem(XP_SEEN, String(this.sessions)); }
+    catch (e) { this.sessions = 2; }
+  },
+  eligible() {
+    if (window.__curView === "pro") return false;
+    try {
+      if ((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) < 3) return false;
+      if ((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) >= 2) return false;
+      const last = parseInt(localStorage.getItem(XP_LAST) || "0", 10) || 0;
+      if (last && Date.now() - last < 30 * 24 * 3600 * 1000) return false;
+    } catch (e) { return false; }
+    return true;
+  },
+  success() {
+    try { localStorage.setItem(XP_COUNT, String((parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0) + 1)); } catch (e) {}
+    if (!this.eligible()) return;
+    if (!(window.ReviewBridge && ReviewBridge.requestReview)) return;
+    try {
+      localStorage.setItem(XP_LAST, String(Date.now()));
+      localStorage.setItem(XP_SHOWN, String((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) + 1));
+    } catch (e) {}
+    try { ReviewBridge.requestReview(); } catch (e) {}
+  }
+};
+XP.init();
+
+/* ---------- init ---------- */
+seedIfNeeded();
+renderCollection();
+show("collection", false);
+
+/* test hooks (used by the QC harness only) */
+window.__forge = {
+  projects: () => loadProjects(),
+  view: () => currentView,
+  openEditorNew: () => openEditor(null, "collection"),
+  openProjectByIndex: i => { const p = loadProjects()[i]; if (p) openProject(p.id); },
+  setDraft: patch => { Object.assign(draft, patch); syncEditorForm(); drawEditor(); },
+  draftNow: () => draft,
+  saveDraft: () => document.getElementById("btnSave").click(),
+  specs: patch => computeSpecs(Object.assign(blankProject(), patch)),
+  wrapInfo: id => { const p = loadProjects().find(x => x.id === id); const cv = wrapCanvasAt300(p); return { w: cv.width, h: cv.height }; },
+  frontInfo: id => { const p = loadProjects().find(x => x.id === id); const cv = frontCanvas(p); return { w: cv.width, h: cv.height }; },
+  xpCount: () => parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0
+};
+</script>
+</body>
+</html>
